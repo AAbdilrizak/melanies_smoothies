@@ -1,6 +1,6 @@
 # Import Python packages
 import streamlit as st
-from snowflake.snowpark.context import get_active_session
+from snowflake.snowpark import Session
 from snowflake.snowpark.functions import col
 
 # Display the app title
@@ -12,7 +12,9 @@ st.write("Choose the fruits you want in your custom Smoothie!")
 name_on_order = st.text_input("Name on Smoothie:")
 
 # Connect to Snowflake
-session = get_active_session()
+session = Session.builder.configs(
+    st.secrets["connections"]["snowflake"]
+).create()
 
 # Get fruit names from Snowflake
 my_dataframe = session.table("SMOOTHIES.PUBLIC.FRUIT_OPTIONS").select(col("FRUIT_NAME"))
