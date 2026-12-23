@@ -64,8 +64,48 @@ ingredients_list = st.multiselect(
 submit = st.button("Submit Order")
 
 if submit:
+
     if not name_on_order.strip():
         st.warning("Please enter your name.")
 
     elif not ingredients_list:
-        st.warning("Please select at least one fruit.
+        st.warning("Please select at least one fruit.")
+
+    else:
+        # Original workshop ingredient format
+        ingredients_string = ""
+
+        for fruit_chosen in ingredients_list:
+            ingredients_string += fruit_chosen
+
+        # Insert order into Snowflake
+        my_insert_stmt = """
+            INSERT INTO SMOOTHIES.PUBLIC.ORDERS
+            (INGREDIENTS, NAME_ON_ORDER)
+            VALUES (?, ?)
+        """
+
+        session.sql(
+            my_insert_stmt,
+            params=[ingredients_string, name_on_order.strip()]
+        ).collect()
+
+        st.success(
+            f"Thank you, {name_on_order.strip()}! Your Smoothie is ordered!",
+            icon="✅"
+        )
+
+
+# ------------------------------------
+# Fruit Nutrition Information
+# ------------------------------------
+
+st.subheader("Fruit Nutrition Information")
+
+if ingredients_list:
+
+    for fruit_chosen in ingredients_list:
+
+        st.write(f"Nutrition information for {fruit_chosen}")
+
+        # Find
