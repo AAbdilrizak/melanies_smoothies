@@ -73,8 +73,7 @@ if ingredients_list:
         st.write(f"Nutrition information for {fruit_chosen}")
 
         try:
-
-            # Convert selected fruit into API search term
+            # Use the selected fruit in the API call
             fruit_name = fruit_chosen.lower().strip().replace(" ", "")
             fruit_name = quote(fruit_name, safe="")
 
@@ -96,25 +95,4 @@ if ingredients_list:
             # Display nutrition information
             st.dataframe(
                 sf_df,
-                use_container_width=True
-            )
-
-        except requests.exceptions.RequestException:
-
-            st.warning(
-                f"Nutrition information is unavailable for {fruit_chosen}."
-            )
-
-        except (ValueError, TypeError):
-
-            st.warning(
-                f"Unable to process nutrition data for {fruit_chosen}."
-            )
-
-else:
-
-    st.info("Select some fruits to view their nutritional information.")
-
-
-# ------------------------------------
-# Submit Smoothie
+                use_container
