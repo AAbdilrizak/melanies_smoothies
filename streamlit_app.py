@@ -1,7 +1,6 @@
 # Import Python packages
 import streamlit as st
 from snowflake.snowpark import Session
-from snowflake.snowpark.functions import col
 
 # Display the app title
 st.title(":cup_with_straw: Customize Your Smoothie! :cup_with_straw:")
@@ -16,10 +15,12 @@ session = Session.builder.configs(
     st.secrets["connections"]["snowflake"]
 ).create()
 
-# Get fruit names from Snowflake
-my_dataframe = session.table(
-    "SMOOTHIES.PUBLIC.FRUIT_OPTIONS"
-).select(col("FRUIT_NAME"))
+# Get fruit names from Snowflake using SQL
+my_dataframe = session.sql("""
+    SELECT FRUIT_NAME
+    FROM SMOOTHIES.PUBLIC.FRUIT_OPTIONS
+    ORDER BY FRUIT_NAME
+""")
 
 # Convert dataframe into Python list
 fruit_list = [
@@ -58,10 +59,11 @@ if submit:
 
         session.sql(
             my_insert_stmt,
-            params=[ingredients_string, name_on_order]
+            params=[ingredients_string, name_on_order.strip()]
         ).collect()
 
+        # Display confirmation
         st.success(
-            f"Thank you, {name_on_order}! Your Smoothie is ordered!",
+            f"Thank you, {name_on_order.strip()}! Your Smoothie is ordered!",
             icon="✅"
         )
