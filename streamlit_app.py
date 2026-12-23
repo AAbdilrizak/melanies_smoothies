@@ -3,6 +3,7 @@ import streamlit as st
 from snowflake.snowpark import Session
 import requests
 import pandas as pd
+from urllib.parse import quote
 
 
 # ------------------------------------
@@ -60,89 +61,60 @@ ingredients_list = st.multiselect(
 
 
 # ------------------------------------
-# Submit Smoothie Order
+# Display Nutrition for Selected Fruits
 # ------------------------------------
 
-submit = st.button("Submit Order")
+st.subheader("Fruit Nutrition Information")
 
-if submit:
+if ingredients_list:
 
-    if not name_on_order.strip():
-        st.warning("Please enter your name.")
+    for fruit_chosen in ingredients_list:
 
-    elif not ingredients_list:
-        st.warning("Please select at least one fruit.")
+        st.write(f"Nutrition information for {fruit_chosen}")
 
-    else:
+        try:
 
-        # Join selected fruits with commas
-        ingredients_string = ", ".join(ingredients_list)
+            # Convert selected fruit into API search term
+            fruit_name = fruit_chosen.lower().strip().replace(" ", "")
+            fruit_name = quote(fruit_name, safe="")
 
-        # SQL INSERT statement
-        my_insert_stmt = """
-            INSERT INTO SMOOTHIES.PUBLIC.ORDERS
-            (INGREDIENTS, NAME_ON_ORDER)
-            VALUES (?, ?)
-        """
+            # Call SmoothieFroot API
+            smoothiefroot_response = requests.get(
+                f"https://my.smoothiefroot.com/api/fruit/{fruit_name}",
+                timeout=15
+            )
 
-        # Save order into Snowflake
-        session.sql(
-            my_insert_stmt,
-            params=[ingredients_string, name_on_order.strip()]
-        ).collect()
+            # Check API response
+            smoothiefroot_response.raise_for_status()
 
-        # Display confirmation
-        st.success(
-            f"Thank you, {name_on_order.strip()}! Your Smoothie is ordered!",
-            icon="✅"
-        )
+            # Convert API response to JSON
+            smoothiefroot_data = smoothiefroot_response.json()
+
+            # Convert JSON into a Pandas DataFrame
+            sf_df = pd.json_normalize(smoothiefroot_data)
+
+            # Display nutrition information
+            st.dataframe(
+                sf_df,
+                use_container_width=True
+            )
+
+        except requests.exceptions.RequestException:
+
+            st.warning(
+                f"Nutrition information is unavailable for {fruit_chosen}."
+            )
+
+        except (ValueError, TypeError):
+
+            st.warning(
+                f"Unable to process nutrition data for {fruit_chosen}."
+            )
+
+else:
+
+    st.info("Select some fruits to view their nutritional information.")
 
 
 # ------------------------------------
-# SmoothieFroot API Integration
-# ------------------------------------
-
-st.subheader("SmoothieFroot API")
-
-st.write("Fruit information retrieved from the SmoothieFroot API.")
-
-
-try:
-
-    # Call the SmoothieFroot API
-    smoothiefroot_response = requests.get(
-        "https://my.smoothiefroot.com/api/fruit/watermelon",
-        timeout=15
-    )
-
-    # Check API response
-    smoothiefroot_response.raise_for_status()
-
-    # Convert API response to JSON
-    smoothiefroot_data = smoothiefroot_response.json()
-
-    # Display JSON response
-    st.write("API JSON Response:")
-    st.json(smoothiefroot_data)
-
-    # Convert JSON into Pandas DataFrame
-    sf_df = pd.json_normalize(smoothiefroot_data)
-
-    # Display DataFrame
-    st.write("Fruit Information DataFrame:")
-    st.dataframe(
-        sf_df,
-        use_container_width=True
-    )
-
-except requests.exceptions.RequestException:
-
-    st.error(
-        "Unable to retrieve fruit information from the SmoothieFroot API."
-    )
-
-except (ValueError, TypeError):
-
-    st.error(
-        "The API returned data that could not be converted."
-    )
+# Submit Smoothie
