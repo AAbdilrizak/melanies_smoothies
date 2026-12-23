@@ -68,11 +68,4 @@ if submit:
         st.warning("Please enter your name.")
 
     elif not ingredients_list:
-        st.warning("Please select at least one fruit.")
-
-    else:
-        # Original workshop ingredient format
-        ingredients_string = ""
-
-        for fruit_chosen in ingredients_list:
-            ingredients_string +=
+        st.warning("Please select at least one fruit.
