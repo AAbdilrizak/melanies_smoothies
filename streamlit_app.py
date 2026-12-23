@@ -5,7 +5,6 @@ import requests
 import pandas as pd
 from urllib.parse import quote
 
-
 # ------------------------------------
 # Display App Title
 # ------------------------------------
@@ -14,13 +13,11 @@ st.title(":cup_with_straw: Customize Your Smoothie! :cup_with_straw:")
 
 st.write("Choose the fruits you want in your custom Smoothie!")
 
-
 # ------------------------------------
 # Customer Name
 # ------------------------------------
 
 name_on_order = st.text_input("Name on Smoothie:")
-
 
 # ------------------------------------
 # Connect to Snowflake
@@ -29,7 +26,6 @@ name_on_order = st.text_input("Name on Smoothie:")
 session = Session.builder.configs(
     st.secrets["connections"]["snowflake"]
 ).create()
-
 
 # ------------------------------------
 # Get Fruit Names from Snowflake
@@ -41,13 +37,11 @@ my_dataframe = session.sql("""
     ORDER BY FRUIT_NAME
 """)
 
-
 # Convert dataframe into Python list
 fruit_list = [
     row["FRUIT_NAME"]
     for row in my_dataframe.collect()
 ]
-
 
 # ------------------------------------
 # Select Ingredients
@@ -58,7 +52,6 @@ ingredients_list = st.multiselect(
     fruit_list,
     max_selections=5
 )
-
 
 # ------------------------------------
 # Display Nutrition for Selected Fruits
@@ -73,26 +66,5 @@ if ingredients_list:
         st.write(f"Nutrition information for {fruit_chosen}")
 
         try:
-            # Use the selected fruit in the API call
-            fruit_name = fruit_chosen.lower().strip().replace(" ", "")
-            fruit_name = quote(fruit_name, safe="")
-
-            # Call SmoothieFroot API
-            smoothiefroot_response = requests.get(
-                f"https://my.smoothiefroot.com/api/fruit/{fruit_name}",
-                timeout=15
-            )
-
-            # Check API response
-            smoothiefroot_response.raise_for_status()
-
-            # Convert API response to JSON
-            smoothiefroot_data = smoothiefroot_response.json()
-
-            # Convert JSON into a Pandas DataFrame
-            sf_df = pd.json_normalize(smoothiefroot_data)
-
-            # Display nutrition information
-            st.dataframe(
-                sf_df,
-                use_container
+            # Convert selected fruit into API search term
+            fruit_name = fruit_chosen
