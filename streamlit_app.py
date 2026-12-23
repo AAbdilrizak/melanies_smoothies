@@ -32,20 +32,29 @@ session = Session.builder.configs(
 
 
 # ------------------------------------
-# Get Fruit Names from Snowflake
+# Get Fruit Names and Search Terms
 # ------------------------------------
 
 my_dataframe = session.sql("""
-    SELECT FRUIT_NAME
+    SELECT FRUIT_NAME, SEARCH_ON
     FROM SMOOTHIES.PUBLIC.FRUIT_OPTIONS
     ORDER BY FRUIT_NAME
 """)
 
-# Convert dataframe into Python list
+# Collect fruit data from Snowflake
+fruit_rows = my_dataframe.collect()
+
+# Fruit names displayed to customers
 fruit_list = [
     row["FRUIT_NAME"]
-    for row in my_dataframe.collect()
+    for row in fruit_rows
 ]
+
+# Map displayed fruit names to API search terms
+fruit_search_map = {
+    row["FRUIT_NAME"]: row["SEARCH_ON"]
+    for row in fruit_rows
+}
 
 
 # ------------------------------------
@@ -71,10 +80,18 @@ if ingredients_list:
 
         st.write(f"Nutrition information for {fruit_chosen}")
 
+        # Get API search term from Snowflake
+        fruit_name = fruit_search_map.get(fruit_chosen)
+
+        if not fruit_name:
+            st.warning(
+                f"No API search term is available for {fruit_chosen}."
+            )
+            continue
+
         try:
-            # Convert selected fruit into API search term
-            fruit_name = fruit_chosen.lower().strip().replace(" ", "")
-            fruit_name = quote(fruit_name, safe="")
+            # Encode search term for URL
+            fruit_name = quote(fruit_name.strip(), safe="")
 
             # Call SmoothieFroot API
             smoothiefroot_response = requests.get(
@@ -124,23 +141,4 @@ if submit:
 
     else:
         # Join selected fruits with commas
-        ingredients_string = ", ".join(ingredients_list)
-
-        # SQL INSERT statement
-        my_insert_stmt = """
-            INSERT INTO SMOOTHIES.PUBLIC.ORDERS
-            (INGREDIENTS, NAME_ON_ORDER)
-            VALUES (?, ?)
-        """
-
-        # Save order into Snowflake
-        session.sql(
-            my_insert_stmt,
-            params=[ingredients_string, name_on_order.strip()]
-        ).collect()
-
-        # Display confirmation
-        st.success(
-            f"Thank you, {name_on_order.strip()}! Your Smoothie is ordered!",
-            icon="✅"
-        )
+        ingredients_
