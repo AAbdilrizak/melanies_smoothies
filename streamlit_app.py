@@ -49,4 +49,21 @@ if submit:
         st.warning("Please select at least one fruit.")
 
     else:
-        # Join
+        # Join selected fruits with commas
+        ingredients_string = ", ".join(ingredients_list)
+
+        # Insert order into Snowflake safely
+        my_insert_stmt = """
+            INSERT INTO SMOOTHIES.PUBLIC.ORDERS
+            (INGREDIENTS, NAME_ON_ORDER)
+            VALUES (?, ?)
+        """
+
+        session.sql(
+            my_insert_stmt,
+            params=[ingredients_string, name_on_order.strip()]
+        ).collect()
+
+        # Display confirmation
+        st.success(
+            f"Thank you, {name_on_order.strip()}! Your Smoothie
