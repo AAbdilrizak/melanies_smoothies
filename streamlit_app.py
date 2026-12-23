@@ -8,7 +8,7 @@ st.title(":cup_with_straw: Customize Your Smoothie! :cup_with_straw:")
 
 st.write("Choose the fruits you want in your custom Smoothie!")
 
-# Add text input for customer's name
+# Customer name
 name_on_order = st.text_input("Name on Smoothie:")
 
 # Connect to Snowflake
@@ -17,49 +17,51 @@ session = Session.builder.configs(
 ).create()
 
 # Get fruit names from Snowflake
-my_dataframe = session.table("SMOOTHIES.PUBLIC.FRUIT_OPTIONS").select(col("FRUIT_NAME"))
+my_dataframe = session.table(
+    "SMOOTHIES.PUBLIC.FRUIT_OPTIONS"
+).select(col("FRUIT_NAME"))
 
-# Keep the dataframe hidden
-# st.dataframe(data=my_dataframe, use_container_width=True)
-
-# Convert dataframe into a Python list
+# Convert dataframe into Python list
 fruit_list = [
     row["FRUIT_NAME"]
     for row in my_dataframe.collect()
 ]
 
-# Create multiselect widget
-# NEW: Limit customers to a maximum of 5 fruits
+# Select up to 5 ingredients
 ingredients_list = st.multiselect(
     "Choose up to 5 ingredients:",
     fruit_list,
     max_selections=5
 )
 
-# Convert selected fruits into a string
-if ingredients_list:
+# Submit order
+submit = st.button("Submit Order")
 
-    ingredients_string = ""
+if submit:
 
-    for fruit_chosen in ingredients_list:
-        ingredients_string += fruit_chosen
+    if not name_on_order.strip():
+        st.warning("Please enter your name.")
 
-    # Build the SQL INSERT statement with TWO columns
-    my_insert_stmt = """INSERT INTO SMOOTHIES.PUBLIC.ORDERS
-                        (INGREDIENTS, NAME_ON_ORDER)
-                        VALUES ('""" + ingredients_string + """', '""" + name_on_order + """')"""
+    elif not ingredients_list:
+        st.warning("Please select at least one fruit.")
 
-    # Display SQL for testing
-    st.write(my_insert_stmt)
+    else:
+        # Join selected fruits with commas
+        ingredients_string = ", ".join(ingredients_list)
 
-    # Submit button
-    submit = st.button("Submit Order")
+        # Insert order into Snowflake safely
+        my_insert_stmt = """
+            INSERT INTO SMOOTHIES.PUBLIC.ORDERS
+            (INGREDIENTS, NAME_ON_ORDER)
+            VALUES (?, ?)
+        """
 
-    # Insert order when button is clicked
-    if submit:
-        session.sql(my_insert_stmt).collect()
+        session.sql(
+            my_insert_stmt,
+            params=[ingredients_string, name_on_order]
+        ).collect()
 
         st.success(
-            f'Thank you, {name_on_order}! Your Smoothie is ordered!',
+            f"Thank you, {name_on_order}! Your Smoothie is ordered!",
             icon="✅"
         )
