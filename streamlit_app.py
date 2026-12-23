@@ -1,6 +1,8 @@
 # Import Python packages
 import streamlit as st
 from snowflake.snowpark import Session
+import requests
+import pandas as pd
 
 # Display the app title
 st.title(":cup_with_straw: Customize Your Smoothie! :cup_with_straw:")
@@ -47,23 +49,4 @@ if submit:
         st.warning("Please select at least one fruit.")
 
     else:
-        # Join selected fruits with commas
-        ingredients_string = ", ".join(ingredients_list)
-
-        # Insert order into Snowflake safely
-        my_insert_stmt = """
-            INSERT INTO SMOOTHIES.PUBLIC.ORDERS
-            (INGREDIENTS, NAME_ON_ORDER)
-            VALUES (?, ?)
-        """
-
-        session.sql(
-            my_insert_stmt,
-            params=[ingredients_string, name_on_order.strip()]
-        ).collect()
-
-        # Display confirmation
-        st.success(
-            f"Thank you, {name_on_order.strip()}! Your Smoothie is ordered!",
-            icon="✅"
-        )
+        # Join
